@@ -1,0 +1,19 @@
+[Unit]
+Description=Hyperliquid Market Data Collector
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/ubuntu/hl-datacollector
+ExecStart=/usr/bin/python3 collector.py
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+# Memory limit to prevent runaway
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

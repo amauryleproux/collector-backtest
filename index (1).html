@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HyperPulse — See the squeeze before it fires</title>
+    <meta name="description" content="Alertes squeeze automatisées pour Hyperliquid. Détection quantitative en temps réel sur 150+ tokens. Gratuit sur Telegram.">
+    <meta name="keywords" content="hyperliquid, squeeze, trading, crypto, alerts, bollinger, signals, bot">
+    <meta property="og:title" content="HyperPulse — Squeeze Detection for Hyperliquid">
+    <meta property="og:description" content="See the squeeze before it fires. Automated alerts on 150+ Hyperliquid tokens.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://hyper-pulse.xyz">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="HyperPulse — Squeeze Detection for Hyperliquid">
+    <meta name="twitter:description" content="See the squeeze before it fires. Real-time squeeze alerts for Hyperliquid traders.">
+    <link rel="alternate" hreflang="en" href="https://hyper-pulse.xyz/">
+    <link rel="alternate" hreflang="fr" href="https://hyper-pulse.xyz/fr/">
+    <link rel="canonical" href="https://hyper-pulse.xyz/fr/">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cyan: #00F0FF;
+            --cyan-dim: #00F0FF33;
+            --cyan-glow: #00F0FF66;
+            --green: #00FF88;
+            --red: #FF3366;
+            --amber: #FFB800;
+            --bg-deep: #060A14;
+            --bg-main: #0A0E1A;
+            --bg-card: #111827;
+            --bg-card-hover: #1A2235;
+            --border: #1E2A42;
+            --text-primary: #F0F4FF;
+            --text-secondary: #8B95A8;
+            --text-dim: #4A5568;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* ==================== GRID BACKGROUND ==================== */
+        .grid-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background-image:
+                linear-gradient(var(--border) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border) 1px, transparent 1px);
+            background-size: 60px 60px;
+            opacity: 0.15;
+            mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black 20%, transparent 70%);
+        }
+
+        /* ==================== NAV ==================== */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(6, 10, 20, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 800;
+            font-size: 1.3rem;
+            color: var(--text-primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+        }
+
+        .logo span { color: var(--cyan); }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover { color: var(--cyan); }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--cyan);
+            color: var(--bg-deep);
+            padding: 0.65rem 1.5rem;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-decoration: none;
+            transition: all 0.25s;
+            border: none;
+            cursor: pointer;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .btn-primary:hover {
+            background: #33F5FF;
+            box-shadow: 0 0 30px var(--cyan-glow);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: transparent;
+            color: var(--cyan);
+            padding: 0.65rem 1.5rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: none;
+            border: 1px solid var(--cyan-dim);
+            transition: all 0.25s;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--cyan);
+            background: var(--cyan-dim);
+        }
+
+        /* ==================== HERO ==================== */
+        .hero {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8rem 2rem 4rem;
+            text-align: center;
+        }
+
+        .hero-glow {
+            position: absolute;
+            top: -20%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 800px;
+            height: 600px;
+            background: radial-gradient(ellipse, var(--cyan-dim) 0%, transparent 70%);
+            pointer-events: none;
+            animation: pulse-glow 4s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.6; }
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--cyan-dim);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            border-radius: 100px;
+            padding: 0.4rem 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--cyan);
+            margin-bottom: 2rem;
+            animation: fade-in 0.8s ease-out;
+        }
+
+        .badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: blink 2s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        h1 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            animation: fade-up 0.8s ease-out;
+        }
+
+        h1 .highlight {
+            background: linear-gradient(135deg, var(--cyan) 0%, #00FF88 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-sub {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin-bottom: 2.5rem;
+            animation: fade-up 0.8s ease-out 0.15s both;
+        }
+
+        .hero-ctas {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            animation: fade-up 0.8s ease-out 0.3s both;
+        }
+
+        @keyframes fade-up {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* ==================== LIVE STATS TICKER ==================== */
+        .stats-ticker {
+            display: flex;
+            gap: 3rem;
+            justify-content: center;
+            margin-top: 4rem;
+            animation: fade-up 0.8s ease-out 0.45s both;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--cyan);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-top: 0.25rem;
+        }
+
+        /* ==================== ALERT PREVIEW ==================== */
+        .section {
+            position: relative;
+            z-index: 1;
+            padding: 6rem 2rem;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .section-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            margin-bottom: 1rem;
+        }
+
+        h2 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .section-desc {
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+            max-width: 550px;
+            margin-bottom: 3rem;
+        }
+
+        .alert-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.8;
+            max-width: 600px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .alert-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--red), var(--cyan));
+        }
+
+        .alert-header {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .alert-line { color: var(--text-secondary); }
+        .alert-line .val { color: var(--text-primary); font-weight: 600; }
+        .alert-line .green { color: var(--green); }
+        .alert-line .red { color: var(--red); }
+        .alert-line .cyan { color: var(--cyan); }
+        .alert-line .amber { color: var(--amber); }
+
+        .alert-indicators {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+            color: var(--text-dim);
+        }
+
+        .alert-footer {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+
+        /* ==================== HOW IT WORKS ==================== */
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .step-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .step-card:hover {
+            border-color: var(--cyan-dim);
+            background: var(--bg-card-hover);
+            transform: translateY(-2px);
+        }
+
+        .step-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--cyan-dim);
+            line-height: 1;
+            margin-bottom: 1rem;
+        }
+
+        .step-card h3 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+        }
+
+        .step-card p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        /* ==================== FEATURES ==================== */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.75rem;
+            transition: all 0.3s;
+        }
+
+        .feature-card:hover {
+            border-color: var(--cyan-dim);
+            background: var(--bg-card-hover);
+        }
+
+        .feature-icon {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .feature-card h3 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .feature-card p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* ==================== TRACK RECORD ==================== */
+        .track-record-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            max-width: 700px;
+        }
+
+        .track-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .track-stat {
+            text-align: center;
+        }
+
+        .track-stat .val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.8rem;
+            font-weight: 800;
+        }
+
+        .track-stat .val.green { color: var(--green); }
+        .track-stat .val.cyan { color: var(--cyan); }
+        .track-stat .val.amber { color: var(--amber); }
+
+        .track-stat .lbl {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-top: 0.3rem;
+        }
+
+        .track-note {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            text-align: center;
+            font-style: italic;
+        }
+
+        /* ==================== CTA ==================== */
+        .cta-section {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 6rem 2rem 8rem;
+        }
+
+        .cta-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 4rem 3rem;
+            max-width: 650px;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-box::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            right: -1px;
+            bottom: -1px;
+            border-radius: 17px;
+            padding: 1px;
+            background: linear-gradient(135deg, var(--cyan-dim), transparent 50%, var(--green) 100%);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        .cta-box h2 {
+            margin-bottom: 1rem;
+        }
+
+        .cta-box p {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            font-size: 1.05rem;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* ==================== FOOTER ==================== */
+        footer {
+            position: relative;
+            z-index: 1;
+            border-top: 1px solid var(--border);
+            padding: 3rem 2rem;
+            text-align: center;
+        }
+
+        .footer-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .footer-copy {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .footer-links a {
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.8rem;
+            transition: color 0.2s;
+        }
+
+        .footer-links a:hover { color: var(--cyan); }
+
+        /* ==================== RESPONSIVE ==================== */
+        @media (max-width: 768px) {
+            nav { padding: 0.8rem 1rem; }
+            .nav-links { display: none; }
+            .hero { padding: 7rem 1.5rem 3rem; }
+            .stats-ticker { gap: 1.5rem; flex-wrap: wrap; }
+            .stat-value { font-size: 1.5rem; }
+            .section { padding: 4rem 1.5rem; }
+            .track-stats { grid-template-columns: repeat(2, 1fr); }
+            .cta-box { padding: 3rem 1.5rem; }
+            .footer-inner { flex-direction: column; }
+        }
+
+        /* ==================== SCROLL ANIMATIONS ==================== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-bg"></div>
+
+    <!-- NAV -->
+    <nav>
+        <a href="/" class="logo">
+            <svg class="logo-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="20" cy="20" r="18" stroke="#00F0FF" stroke-width="1.5" opacity="0.3"/>
+                <circle cx="20" cy="20" r="12" stroke="#00F0FF" stroke-width="1.5" opacity="0.5"/>
+                <circle cx="20" cy="20" r="6" stroke="#00F0FF" stroke-width="1.5" opacity="0.8"/>
+                <path d="M20 8 L20 14 M20 26 L20 32 M8 20 L14 20 M26 20 L32 20" stroke="#00F0FF" stroke-width="1" opacity="0.4"/>
+                <path d="M4 20 L14 20 L17 14 L20 26 L23 16 L26 20 L36 20" stroke="#00F0FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="20" cy="20" r="2" fill="#00F0FF"/>
+            </svg>
+            Hyper<span>Pulse</span>
+        </a>
+        <div class="nav-links">
+            <a href="#how">Comment ça marche</a>
+            <a href="#features">Features</a>
+            <a href="#performance">Performance</a>
+            <a href="/blog">Blog</a>
+            <a href="/" style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;font-weight:600;color:#4A5568;padding:0.3rem 0.6rem;border:1px solid #1E2A42;border-radius:4px;text-decoration:none;">EN 🇬🇧</a>
+            <a href="https://t.me/hyper_pulse_alerts" class="btn-primary" target="_blank">
+                📡 Rejoindre
+            </a>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-glow"></div>
+        <div class="badge">
+            <div class="badge-dot"></div>
+            LIVE — Scanning 150+ tokens
+        </div>
+        <h1>
+            See the <span class="highlight">squeeze</span><br>
+            before it fires.
+        </h1>
+        <p class="hero-sub">
+            Détection quantitative de squeezes en temps réel sur Hyperliquid.
+            Bollinger + TTM + Funding — 150+ tokens scannés toutes les 5 minutes.
+        </p>
+        <div class="hero-ctas">
+            <a href="https://t.me/hyper_pulse_alerts" class="btn-primary" target="_blank">
+                📡 Alertes gratuites sur Telegram
+            </a>
+            <a href="#how" class="btn-secondary">
+                Comment ça marche →
+            </a>
+        </div>
+        <div class="stats-ticker">
+            <div class="stat-item">
+                <div class="stat-value" id="tokens-count">157</div>
+                <div class="stat-label">Tokens scannés</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">5 min</div>
+                <div class="stat-label">Fréquence de scan</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">5</div>
+                <div class="stat-label">Indicateurs</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">24/7</div>
+                <div class="stat-label">Non-stop</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ALERT PREVIEW -->
+    <section class="section" id="preview">
+        <div class="reveal">
+            <div class="section-label">// Aperçu d'alerte</div>
+            <h2>Des signaux, pas du bruit.</h2>
+            <p class="section-desc">
+                Chaque alerte inclut la direction prédite, le score de confiance,
+                l'état du funding, et les niveaux d'entrée/sortie.
+            </p>
+        </div>
+        <div class="alert-card reveal">
+            <div class="alert-header">🔴 SQUEEZE ALERT — HYPE/USDC</div>
+            <div class="alert-line">📊 Signal: <span class="val red">SHORT 📉</span> (conf <span class="cyan">78%</span>)</div>
+            <div class="alert-line">⚡ Phase: <span class="val">READY</span> | Score: <span class="cyan">0.72</span></div>
+            <div class="alert-line">💰 Funding: <span class="val green">+0.042%/h</span> — shorts payés ✅</div>
+            <div class="alert-line">💵 Prix: <span class="val">$27.45</span></div>
+            <div class="alert-line">🎯 Target: <span class="val green">$25.80</span> (+6.0%)</div>
+            <div class="alert-line">🛑 Stop: <span class="val red">$28.50</span> (-3.8%)</div>
+            <div class="alert-indicators">
+                <div>├ BB width: <span class="cyan">P8</span> ✅ compression extrême</div>
+                <div>├ TTM Squeeze: ✅ 14 bars</div>
+                <div>├ ATR: <span class="cyan">P15</span> ✅ volatilité historiquement basse</div>
+                <div>├ Volume ratio: <span class="amber">0.7x</span> — dry-up</div>
+                <div>└ Expected move: <span class="cyan">8.5%</span></div>
+            </div>
+            <div class="alert-footer">
+                📊 Track record: 67% win rate (42 signaux)
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section" id="how">
+        <div class="reveal">
+            <div class="section-label">// Comment ça marche</div>
+            <h2>De la compression au breakout.</h2>
+            <p class="section-desc">
+                Le squeeze est un pattern technique universel : la volatilité se compresse,
+                le prix accumule de l'énergie, puis explose dans une direction.
+            </p>
+        </div>
+        <div class="steps-grid">
+            <div class="step-card reveal">
+                <div class="step-num">01</div>
+                <h3>Scan continu</h3>
+                <p>
+                    Toutes les 5 minutes, HyperPulse analyse les Bollinger Bands,
+                    TTM Squeeze, ATR, volume et funding sur chaque token Hyperliquid.
+                </p>
+            </div>
+            <div class="step-card reveal">
+                <div class="step-num">02</div>
+                <h3>Détection de phase</h3>
+                <p>
+                    L'algorithme identifie la phase du squeeze : Building → Ready → Firing.
+                    Seules les phases "Ready" et "Firing" déclenchent une alerte.
+                </p>
+            </div>
+            <div class="step-card reveal">
+                <div class="step-num">03</div>
+                <h3>Prédiction de direction</h3>
+                <p>
+                    5 indicateurs votent pour la direction du breakout (Long/Short).
+                    Le funding rate ajuste la confiance : si le marché paie pour votre côté, la confiance augmente.
+                </p>
+            </div>
+            <div class="step-card reveal">
+                <div class="step-num">04</div>
+                <h3>Alerte Telegram</h3>
+                <p>
+                    Signal complet avec direction, confiance, entry/target/stop,
+                    et le détail de chaque indicateur. Transparence totale.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section" id="features">
+        <div class="reveal">
+            <div class="section-label">// Features</div>
+            <h2>Tout ce dont vous avez besoin.</h2>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card reveal">
+                <div class="feature-icon">📡</div>
+                <h3>Alertes temps réel</h3>
+                <p>Notification Telegram instantanée dès qu'un squeeze est détecté. Pas besoin de surveiller les charts.</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">🎯</div>
+                <h3>Entry / Target / Stop</h3>
+                <p>Chaque alerte inclut les niveaux précis calculés à partir de l'ATR. Risk/reward intégré.</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">💰</div>
+                <h3>Analyse Funding</h3>
+                <p>Le funding rate est intégré dans le score de confiance. Tradez dans la direction qui vous paie.</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">📊</div>
+                <h3>Track record public</h3>
+                <p>Chaque signal est tracké et résolu automatiquement après 24h. Win rate vérifiable par tous.</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">☀️</div>
+                <h3>Briefing matinal</h3>
+                <p>Chaque matin, un résumé des squeezes en formation et des positions en cours. Préparez votre journée.</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">🌙</div>
+                <h3>Résumé quotidien</h3>
+                <p>Chaque soir, les stats du jour : signaux émis, wins/losses, PnL moyen, et performance all-time.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- PERFORMANCE -->
+    <section class="section" id="performance">
+        <div class="reveal">
+            <div class="section-label">// Performance</div>
+            <h2>Transparence totale.</h2>
+            <p class="section-desc">
+                Chaque signal est enregistré avec timestamp et prix d'entrée.
+                Les résultats sont publiés automatiquement — impossible de tricher.
+            </p>
+        </div>
+        <div class="track-record-container reveal">
+            <div class="track-stats">
+                <div class="track-stat">
+                    <div class="val cyan" id="total-signals">—</div>
+                    <div class="lbl">Signaux</div>
+                </div>
+                <div class="track-stat">
+                    <div class="val green" id="win-rate">—</div>
+                    <div class="lbl">Win rate</div>
+                </div>
+                <div class="track-stat">
+                    <div class="val cyan" id="avg-rr">2:1</div>
+                    <div class="lbl">Risk/Reward</div>
+                </div>
+                <div class="track-stat">
+                    <div class="val amber" id="uptime">24/7</div>
+                    <div class="lbl">Uptime</div>
+                </div>
+            </div>
+            <p class="track-note">
+                Stats mises à jour automatiquement. Le bot est live depuis le 15 février 2026.
+                <br>Les premiers résultats apparaîtront ici dans les prochains jours.
+            </p>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-section">
+        <div class="cta-box reveal">
+            <h2>Commencez à recevoir<br>des alertes gratuitement.</h2>
+            <p>
+                Rejoignez le channel Telegram et recevez les alertes squeeze
+                en temps réel. Gratuit, sans engagement.
+            </p>
+            <div class="cta-buttons">
+                <a href="https://t.me/hyper_pulse_alerts" class="btn-primary" target="_blank">
+                    📡 Rejoindre le channel Telegram
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-inner">
+            <div class="footer-copy">
+                © 2026 HyperPulse — hyper-pulse.xyz
+            </div>
+            <div class="footer-links">
+                <a href="https://t.me/hyper_pulse_alerts" target="_blank">Telegram</a>
+                <a href="/blog">Blog</a>
+                <a href="/">English 🇬🇧</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- SCROLL REVEAL -->
+    <script>
+        const reveals = document.querySelectorAll('.reveal');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+        reveals.forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>
